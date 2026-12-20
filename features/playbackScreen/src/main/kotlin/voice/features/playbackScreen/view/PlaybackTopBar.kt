@@ -31,8 +31,11 @@ import voice.core.ui.R as UiR
 @Composable
 internal fun PlaybackTopBar(
   showChapters: Boolean,
+  showLyricsButton: Boolean,
+  lyricsVisible: Boolean,
   onCloseClick: () -> Unit,
   onChaptersClick: () -> Unit,
+  onToggleLyrics: () -> Unit,
   onBookActionsClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -48,10 +51,43 @@ internal fun PlaybackTopBar(
   ) {
     CloseButton(onClick = onCloseClick)
     Spacer(Modifier.weight(1F))
+    if (showLyricsButton) {
+      LyricsButton(active = lyricsVisible, onClick = onToggleLyrics)
+    }
     if (showChapters) {
       ChaptersButton(onClick = onChaptersClick)
     }
     BookActionsButton(onClick = onBookActionsClick)
+  }
+}
+
+@Composable
+internal fun LyricsButton(
+  active: Boolean,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  FilledTonalIconButton(
+    onClick = onClick,
+    modifier = modifier.testTag("lyrics"),
+    shapes = IconButtonDefaults.shapes(),
+    colors =
+      if (active) {
+        IconButtonDefaults.filledTonalIconButtonColors(
+          containerColor = MaterialTheme.colorScheme.primaryContainer,
+          contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        )
+      } else {
+        topBarButtonColors()
+      },
+  ) {
+    Icon(
+      painter = painterResource(UiR.drawable.ic_lyrics),
+      contentDescription =
+        stringResource(
+          if (active) R.string.playback_lyrics_hide else R.string.playback_lyrics_show,
+        ),
+    )
   }
 }
 

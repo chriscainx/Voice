@@ -650,4 +650,9 @@
     <string name="widget.shelf.play">播放《%1$s》</string>
     <string name="widget.shelf.title">繼續收聽</string>
     <string name="widget.sleep_timer.stops_at">將於 %1$s 停止</string>
+    <string name="playback.lyrics.show">顯示歌詞</string>
+    <string name="playback.lyrics.hide">隱藏歌詞</string>
+    <string name="playback.lyrics.jump_to_current">回到目前位置</string>
+    <string name="settings.playback.bluetooth_lyrics.title">車載藍牙歌詞</string>
+    <string name="settings.playback.bluetooth_lyrics.summary">連接藍牙裝置時，透過藍牙媒體中繼資料（AVRCP）向車機等裝置推送即時同步歌詞。</string>
 </resources>

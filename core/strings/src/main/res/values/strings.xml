@@ -1217,4 +1217,14 @@
     <string name="widget.shelf.title">Continue listening</string>
     <!-- Shown on the Now playing widget while the sleep timer runs, with the clock time playback stops, like "Stops at 23:10". -->
     <string name="widget.sleep_timer.stops_at">Stops at %1$s</string>
+    <!-- Content description for the button that shows embedded lyrics on the playback screen. -->
+    <string name="playback.lyrics.show">Show lyrics</string>
+    <!-- Content description for the button that hides embedded lyrics on the playback screen. -->
+    <string name="playback.lyrics.hide">Hide lyrics</string>
+    <!-- Button label in the lyrics panel to scroll back to the currently playing line. -->
+    <string name="playback.lyrics.jump_to_current">Back to current</string>
+    <!-- Settings toggle title for pushing synced lyrics to Bluetooth car head units via AVRCP. -->
+    <string name="settings.playback.bluetooth_lyrics.title">Bluetooth car lyrics</string>
+    <!-- Settings toggle summary explaining Bluetooth car lyrics via AVRCP metadata. -->
+    <string name="settings.playback.bluetooth_lyrics.summary">Send synced lyrics to your car or Bluetooth display via AVRCP metadata when connected.</string>
 </resources>

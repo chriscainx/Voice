@@ -10,6 +10,7 @@ dependencies {
   implementation(projects.core.featureflag)
   implementation(projects.core.freebooks)
   implementation(projects.core.kioskmode)
+  implementation(projects.core.lyrics)
   implementation(projects.core.sleeptimer.api)
   implementation(projects.core.analytics.api)
 

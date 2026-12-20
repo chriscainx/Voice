@@ -5,6 +5,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metro.Assisted
@@ -47,6 +48,8 @@ import voice.core.data.store.CurrentBookStore
 import voice.core.freebooks.AudioSeriesRefresh
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
+import voice.core.lyrics.Lyrics
+import voice.core.lyrics.LyricsRepository
 import voice.core.playback.CurrentBookResolver
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.PlayerController
@@ -90,6 +93,7 @@ class BookPlayViewModel(
   private val playerTimesStore: PlayerTimesStore,
   private val analytics: Analytics,
   private val audioSeriesRefresh: AudioSeriesRefresh,
+  private val lyricsRepository: LyricsRepository,
   @Assisted private val bookId: BookId,
 ) {
 
@@ -101,6 +105,8 @@ class BookPlayViewModel(
 
   internal val dialogState: State<BookPlayDialogViewState?>
     field = mutableStateOf<BookPlayDialogViewState?>(null)
+
+  private val showLyricsState = mutableStateOf(false)
 
   init {
     // product: a playing book goes on, only an idle player switches to the opened book
@@ -149,6 +155,30 @@ class BookPlayViewModel(
         relativePosition.coerceIn(0L, currentMark.durationMs)
       } else {
         book.content.positionInChapter - currentMark.startMs
+      }
+
+    val currentChapterId = book.currentChapter.id
+    val chapterLyrics by
+      produceState<Lyrics?>(initialValue = null, key1 = currentChapterId) {
+        value = lyricsRepository.lyrics(currentChapterId)
+      }
+    val lyricsViewState =
+      when (val current = chapterLyrics) {
+        is Lyrics.Synced ->
+          BookPlayViewState.LyricsViewState.Synced(
+            lines =
+              remember(current) {
+                current.lines.map { line ->
+                  BookPlayViewState.LyricsViewState.Synced.Line(
+                    timeMs = line.timeMs,
+                    text = line.text,
+                  )
+                }
+              },
+            activeLineIndex = current.activeLineIndex(book.content.positionInChapter),
+          )
+        is Lyrics.Unsynced -> BookPlayViewState.LyricsViewState.Unsynced(current.text)
+        null -> null
       }
 
     val sleepTime = remember { sleepTimer.state }.collectAsState().value
@@ -214,6 +244,8 @@ class BookPlayViewModel(
           )
         },
       times = times,
+      lyrics = lyricsViewState,
+      showLyrics = showLyricsState.value && lyricsViewState != null,
     )
   }
 
@@ -519,6 +551,19 @@ class BookPlayViewModel(
 
   fun onBatteryOptimizationRequested() {
     navigator.goTo(Destination.BatteryOptimization)
+  }
+
+  fun toggleLyrics() {
+    showLyricsState.value = !showLyricsState.value
+  }
+
+  fun onLyricLineClick(timeMs: Long) {
+    inOrder {
+      val book = currentBook() ?: return@inOrder
+      val currentChapter = book.currentChapter
+      selectBook()
+      player.setPosition(timeMs.coerceIn(0L, currentChapter.duration), currentChapter.id)
+    }
   }
 
   fun toggleSkipSilence() {

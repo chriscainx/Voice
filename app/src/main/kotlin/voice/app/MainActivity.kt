@@ -94,14 +94,13 @@ class MainActivity : AppCompatActivity() {
     enableEdgeToEdge()
 
     setContent {
-      // guard: only used initially, and computing them has side effects like starting playback
-      val startDestinations = remember { startDestinationProvider(intent).toTypedArray() }
-
-      @Suppress("UNCHECKED_CAST")
-      val backStack = rememberNavBackStack(*startDestinations) as MutableList<Destination.Compose>
-      LaunchedEffect(backStack.last()) {
-        analytics.screenView(backStack.last().trackingName)
-      }
+      // guard: computed asynchronously so startup never blocks the main looper with runBlocking,
+      // and only once because computing destinations can have side effects like starting playback
+      val startDestinations =
+        produceState<Array<Destination.Compose>?>(initialValue = null) {
+            value = startDestinationProvider(intent).toTypedArray()
+          }
+          .value
       // perf: all read at once, as every frame waited for here keeps the splash screen up
       val themeMode = themeModeStore.data.collectAsState(initial = null).value
       val themeColorScheme = themeColorSchemeStore.data.collectAsState(initial = null).value
@@ -114,13 +113,20 @@ class MainActivity : AppCompatActivity() {
           }
           .value
       if (
-        themeMode == null ||
+        startDestinations == null ||
+          themeMode == null ||
           themeColorScheme == null ||
           pureBlack == null ||
           coverColors == null ||
           !coverSeedColorsRestored
       ) {
         return@setContent
+      }
+
+      @Suppress("UNCHECKED_CAST")
+      val backStack = rememberNavBackStack(*startDestinations) as MutableList<Destination.Compose>
+      LaunchedEffect(backStack.last()) {
+        analytics.screenView(backStack.last().trackingName)
       }
       SideEffect { contentComposed = true }
       VoiceTheme(

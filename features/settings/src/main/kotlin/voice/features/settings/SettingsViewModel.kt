@@ -30,6 +30,7 @@ import voice.core.documentfile.nameWithoutExtension
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.AutoRewindAmountStore
+import voice.core.playback.BluetoothLyricsStore
 import voice.core.playback.LockScreenSliderStore
 import voice.core.playback.SeekTimeStore
 import voice.core.sleeptimer.SleepTimerPreferenceStore
@@ -56,6 +57,7 @@ class SettingsViewModel(
   private val autoRewindAmountStore: AutoRewindAmountStore,
   private val seekTimeStore: SeekTimeStore,
   private val lockScreenSliderStore: LockScreenSliderStore,
+  private val bluetoothLyricsStore: BluetoothLyricsStore,
   private val navigator: Navigator,
   private val appInfoProvider: AppInfoProvider,
   private val gridModeStore: GridModeStore,
@@ -100,6 +102,11 @@ class SettingsViewModel(
     val seekTime = remember { seekTimeStore.data }.collectAsState(initial = null).value
     val lockScreenSlider = remember {
       lockScreenSliderStore.data
+    }
+      .collectAsState(initial = null)
+      .value
+    val bluetoothLyrics = remember {
+      bluetoothLyricsStore.data
     }
       .collectAsState(initial = null)
       .value
@@ -152,6 +159,7 @@ class SettingsViewModel(
         autoRewindAmount == null ||
         seekTime == null ||
         lockScreenSlider == null ||
+        bluetoothLyrics == null ||
         gridMode == null ||
         autoSleepTimer == null ||
         analyticsEnabled == null ||
@@ -172,6 +180,7 @@ class SettingsViewModel(
       seekTime = seekTime,
       autoRewind = autoRewindAmount,
       lockScreenSlider = lockScreenSlider,
+      bluetoothLyrics = bluetoothLyrics,
       appVersion = appInfoProvider.versionName,
       useGrid =
         when (gridMode) {
@@ -287,6 +296,12 @@ class SettingsViewModel(
   override fun toggleLockScreenSlider() {
     mainScope.launch {
       lockScreenSliderStore.updateData { !it }
+    }
+  }
+
+  override fun toggleBluetoothLyrics() {
+    mainScope.launch {
+      bluetoothLyricsStore.updateData { !it }
     }
   }
 

@@ -12,6 +12,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import voice.core.data.ChapterId
 import voice.core.data.toUri
 import voice.core.logging.api.Logger
 import voice.core.playback.di.PlaybackScope
@@ -36,6 +37,7 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
   private var markItems: List<MediaItemData> = emptyList()
   private var reportedItemIndex: Int? = null
   private val boundaryMessages = mutableListOf<PlayerMessage>()
+  private var lyricTitleOverride: String? = null
 
   var onChapterEnding: () -> Unit = {}
 
@@ -51,6 +53,20 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
       },
     )
   }
+
+  fun setLyricTitleOverride(lyric: String?) {
+    val normalized = lyric?.trim()?.takeIf { it.isNotEmpty() }
+    if (lyricTitleOverride == normalized) return
+    lyricTitleOverride = normalized
+    invalidateState()
+  }
+
+  fun currentChapterId(): ChapterId? {
+    val mark = currentMediaItem?.mediaId?.toMediaIdOrNull() as? MediaId.ChapterMark ?: return null
+    return mark.chapterId
+  }
+
+  fun currentPositionInFileMs(): Long = player.currentPosition.coerceAtLeast(0L)
 
   fun refreshSeries(items: MediaItemsWithStartPosition) {
     val previous = playlist ?: return
@@ -75,6 +91,7 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
       Logger.w("Ignoring ${mediaItems.size} media items that are not all chapter marks")
       return Futures.immediateVoidFuture()
     }
+    lyricTitleOverride = null
     val itemIndex = startIndex.takeIf { it in playlist.marks.indices } ?: 0
     val mark = playlist.marks[itemIndex]
     val positionInItemMs = startPositionMs.takeUnless { it == C.TIME_UNSET } ?: 0L
@@ -282,13 +299,34 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
     val current = markItems[itemIndex]
     // platform: Android shows a display title in place of the title, and this one is only for the
     // queue.
-    val metadata =
+    val baseMetadata =
       state.currentMetadata
         .buildUpon()
         .populate(current.mediaItem.mediaMetadata)
         .setDisplayTitle(null)
         .setSubtitle(null)
         .build()
+    val lyric = lyricTitleOverride
+    val metadata =
+      if (lyric != null) {
+        val originalTitle = baseMetadata.title?.toString()?.takeIf { it.isNotBlank() }
+        val originalArtist = baseMetadata.artist?.toString()?.takeIf { it.isNotBlank() }
+        // platform: Bluetooth AVRCP carries synced lyrics in the 0x01 Title attribute; preserve
+        // the original chapter title alongside artist so head units keep track context.
+        val combinedArtist =
+          when {
+            originalTitle != null && originalArtist != null -> "$originalTitle - $originalArtist"
+            originalTitle != null -> originalTitle
+            else -> originalArtist
+          }
+        baseMetadata
+          .buildUpon()
+          .setTitle(lyric)
+          .setArtist(combinedArtist)
+          .build()
+      } else {
+        baseMetadata
+      }
     return markItems.toMutableList().also { items ->
       items[itemIndex] =
         current.buildUpon().setTracks(state.currentTracks).setMediaMetadata(metadata).build()
@@ -348,6 +386,7 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
     playlist = null
     markItems = emptyList()
     reportedItemIndex = null
+    lyricTitleOverride = null
     player.clearMediaItems()
     return Futures.immediateVoidFuture()
   }
@@ -359,6 +398,7 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
 
   override fun handleRelease(): ListenableFuture<*> {
     clearBoundaryMessages()
+    lyricTitleOverride = null
     return super.handleRelease()
   }
 }

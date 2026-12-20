@@ -107,6 +107,8 @@ fun BookPlayScreen(bookId: BookId) {
       onJumpBackExpire = viewModel::onJumpBackExpire,
       onUpNextClick = viewModel::onUpNextClick,
       onTimesChange = viewModel::onTimesChange,
+      onToggleLyrics = viewModel::toggleLyrics,
+      onLyricLineClick = viewModel::onLyricLineClick,
       snackbarHostState = snackbarHostState,
     )
     when (dialogState) {

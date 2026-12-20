@@ -31,7 +31,26 @@ data class BookPlayViewState(
   val playbackFailure: PlaybackFailure? = null,
   val upNext: UpNextViewState? = null,
   val times: PlayerTimes = PlayerTimes(),
+  val lyrics: LyricsViewState? = null,
+  val showLyrics: Boolean = false,
 ) {
+
+  @Immutable
+  sealed interface LyricsViewState {
+    @Immutable
+    data class Synced(
+      val lines: List<Line>,
+      val activeLineIndex: Int,
+    ) : LyricsViewState {
+      @Immutable
+      data class Line(
+        val timeMs: Long,
+        val text: String,
+      )
+    }
+
+    @Immutable data class Unsynced(val text: String) : LyricsViewState
+  }
 
   @Immutable
   data class UpNextViewState(

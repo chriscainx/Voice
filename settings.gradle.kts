@@ -93,6 +93,8 @@ include(":core:remoteconfig:firebase")
 
 include(":core:remoteconfig:noop")
 
+include(":core:lyrics")
+
 include(":core:scanner")
 
 include(":core:search")

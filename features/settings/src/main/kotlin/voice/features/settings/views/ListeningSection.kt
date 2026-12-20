@@ -101,6 +101,8 @@ internal fun ListeningSection(
   onAutoRewindStep: (Duration) -> Unit,
   lockScreenSlider: Boolean,
   onLockScreenSliderToggle: () -> Unit,
+  bluetoothLyrics: Boolean,
+  onBluetoothLyricsToggle: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   SettingsIsland(
@@ -144,6 +146,23 @@ internal fun ListeningSection(
       },
       summary = {
         Text(stringResource(StringsR.string.settings_playback_lock_screen_slider_summary))
+      },
+    )
+    Spacer(Modifier.height(12.dp))
+    IslandSwitchRow(
+      title = stringResource(StringsR.string.settings_playback_bluetooth_lyrics_title),
+      checked = bluetoothLyrics,
+      onCheckedChange = { onBluetoothLyricsToggle() },
+      leading = {
+        ShapedIcon(
+          icon = UiR.drawable.ic_lyrics,
+          shape = MaterialShapes.Cookie4Sided,
+          containerColor = MaterialTheme.colorScheme.secondary,
+          contentColor = MaterialTheme.colorScheme.onSecondary,
+        )
+      },
+      summary = {
+        Text(stringResource(StringsR.string.settings_playback_bluetooth_lyrics_summary))
       },
     )
   }

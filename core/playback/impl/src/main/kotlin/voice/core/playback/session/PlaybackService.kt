@@ -10,6 +10,7 @@ import voice.core.common.rootGraphAs
 import voice.core.common.rootGraphIsReady
 import voice.core.playback.PlayerControllerImpl
 import voice.core.playback.di.PlaybackGraph
+import voice.core.playback.lyrics.BluetoothLyricsUpdater
 import voice.core.playback.player.VoicePlayer
 import voice.core.playback.playstate.PositionUpdater
 import voice.core.playback.stats.ListeningSessionRecorder
@@ -28,6 +29,8 @@ class PlaybackService : MediaLibraryService() {
 
   @Inject lateinit var listeningSessionRecorder: ListeningSessionRecorder
 
+  @Inject lateinit var bluetoothLyricsUpdater: BluetoothLyricsUpdater
+
   private var injected = false
 
   override fun onCreate() {
@@ -40,11 +43,13 @@ class PlaybackService : MediaLibraryService() {
     }
     rootGraphAs<PlaybackGraph.Provider>().playbackGraphFactory.create(this).inject(this)
     controller.servicePlayer = player
+    bluetoothLyricsUpdater.start()
     injected = true
   }
 
   private fun release() {
     controller.servicePlayer = null
+    bluetoothLyricsUpdater.release()
     runBlocking {
       positionUpdater.flushPositionNow()
     }

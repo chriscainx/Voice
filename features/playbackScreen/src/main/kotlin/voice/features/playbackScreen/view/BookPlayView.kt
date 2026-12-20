@@ -52,6 +52,8 @@ internal fun BookPlayView(
   onJumpBackExpire: (id: Long) -> Unit,
   onUpNextClick: (BookId) -> Unit,
   onTimesChange: ((PlayerTimes) -> PlayerTimes) -> Unit,
+  onToggleLyrics: () -> Unit = {},
+  onLyricLineClick: (Long) -> Unit = {},
   snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
   val clock = rememberAnimationClock(running = viewState.playing)
@@ -75,8 +77,11 @@ internal fun BookPlayView(
         if (!sideBySide) {
           PlaybackTopBar(
             showChapters = viewState.showPreviousNextButtons,
+            showLyricsButton = viewState.lyrics != null,
+            lyricsVisible = viewState.showLyrics,
             onCloseClick = onCloseClick,
             onChaptersClick = onCurrentChapterClick,
+            onToggleLyrics = onToggleLyrics,
             onBookActionsClick = onBookActionsClick,
           )
         }
@@ -113,6 +118,8 @@ internal fun BookPlayView(
             onJumpBackExpire = onJumpBackExpire,
             onUpNextClick = onUpNextClick,
             onTimesChange = onTimesChange,
+            onToggleLyrics = onToggleLyrics,
+            onLyricLineClick = onLyricLineClick,
           )
         }
       },

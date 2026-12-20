@@ -2,6 +2,7 @@
 
 package voice.features.playbackScreen.view
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.expandVertically
@@ -75,20 +76,35 @@ internal fun BookPlayContent(
   onJumpBackExpire: (id: Long) -> Unit,
   onUpNextClick: (BookId) -> Unit,
   onTimesChange: ((PlayerTimes) -> PlayerTimes) -> Unit,
+  onToggleLyrics: () -> Unit,
+  onLyricLineClick: (Long) -> Unit,
 ) {
   val entrance = rememberEntranceState()
   val cover: @Composable (Modifier) -> Unit = { modifier ->
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
-      PlaybackCover(
-        bookId = bookId,
-        cover = viewState.cover,
-        playing = viewState.playing,
-        swipeEnabled = viewState.showPreviousNextButtons,
-        onPlayPause = onPlayClick,
-        onSwipeToNext = onSkipToNext,
-        onSwipeToPrevious = onSkipToPrevious,
-        modifier = Modifier.aspectRatio(1F),
-      )
+      val lyrics = viewState.lyrics
+      AnimatedContent(
+        targetState = viewState.showLyrics && lyrics != null,
+        label = "coverOrLyrics",
+      ) { showingLyrics ->
+        if (showingLyrics && lyrics != null) {
+          LyricsPanel(
+            lyrics = lyrics,
+            onLyricLineClick = onLyricLineClick,
+          )
+        } else {
+          PlaybackCover(
+            bookId = bookId,
+            cover = viewState.cover,
+            playing = viewState.playing,
+            swipeEnabled = viewState.showPreviousNextButtons,
+            onPlayPause = onPlayClick,
+            onSwipeToNext = onSkipToNext,
+            onSwipeToPrevious = onSkipToPrevious,
+            modifier = Modifier.aspectRatio(1F),
+          )
+        }
+      }
     }
   }
   val bookProgress: @Composable () -> Unit = {
@@ -216,6 +232,9 @@ internal fun BookPlayContent(
         Row(Modifier.fillMaxWidth()) {
           CloseButton(onClick = onCloseClick)
           Spacer(Modifier.weight(1F))
+          if (viewState.lyrics != null) {
+            LyricsButton(active = viewState.showLyrics, onClick = onToggleLyrics)
+          }
           // ux: the chapter switcher is the first to go when the window gets short
           if (viewState.showPreviousNextButtons) {
             ChaptersButton(onClick = onCurrentChapterClick)

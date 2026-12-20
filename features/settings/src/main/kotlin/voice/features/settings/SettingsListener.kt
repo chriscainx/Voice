@@ -28,6 +28,8 @@ interface SettingsListener {
 
   fun toggleLockScreenSlider()
 
+  fun toggleBluetoothLyrics()
+
   fun getSupport()
 
   fun suggestIdea()
@@ -78,6 +80,8 @@ interface SettingsListener {
         override fun autoRewindAmountStepped(step: Duration) {}
 
         override fun toggleLockScreenSlider() {}
+
+        override fun toggleBluetoothLyrics() {}
 
         override fun getSupport() {}
 

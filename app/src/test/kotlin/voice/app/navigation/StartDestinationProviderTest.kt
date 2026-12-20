@@ -36,7 +36,7 @@ class StartDestinationProviderTest {
   private val playCurrent = Intent("playCurrent")
 
   @Test
-  fun `a new listener starts with the onboarding`() {
+  fun `a new listener starts with the onboarding`() = scope.runTest {
     assertEquals(
       expected = listOf<Destination.Compose>(Destination.OnboardingWelcome),
       actual = newListenerProvider(hasFreeBooks = false)(Intent()),
@@ -44,7 +44,7 @@ class StartDestinationProviderTest {
   }
 
   @Test
-  fun `a listener whose only book is a free book starts in the library`() {
+  fun `a listener whose only book is a free book starts in the library`() = scope.runTest {
     assertEquals(
       expected = listOf<Destination.Compose>(Destination.BookOverview),
       actual = newListenerProvider(hasFreeBooks = true)(Intent()),

@@ -51,6 +51,8 @@ import voice.core.data.store.CurrentBookStore
 import voice.core.featureflag.MemoryFeatureFlag
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
+import voice.core.lyrics.Lyrics
+import voice.core.lyrics.LyricsRepository
 import voice.core.playback.CurrentBookResolver
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.LivePlaybackState
@@ -172,6 +174,10 @@ class BookPlayViewModelTest {
       seekTimeStore = SeekTimeStore(MemoryDataStore(20.seconds)),
       bookId = book.id,
       audioSeriesRefresh = mockk(relaxUnitFun = true),
+      lyricsRepository =
+        object : LyricsRepository {
+          override suspend fun lyrics(chapterId: ChapterId): Lyrics? = null
+        },
       dispatcherProvider =
         DispatcherProvider(scope.coroutineContext, scope.coroutineContext, scope.coroutineContext),
       kioskModeFeatureFlag = KioskModeFeatureFlag(MemoryFeatureFlag(false)),
@@ -182,6 +188,57 @@ class BookPlayViewModelTest {
       playerTimesStore = PlayerTimesStore(MemoryDataStore(PlayerTimes())),
       analytics = analytics,
     )
+
+  @Test
+  fun lyricsLoadedAndToggleShowsPanel() = scope.runTest {
+    val syncedLyrics =
+      Lyrics.Synced(
+        listOf(
+          Lyrics.Synced.Line(1_000L, "First line"),
+          Lyrics.Synced.Line(10_000L, "Second line"),
+        ),
+      )
+    val bookWithPosition =
+      book.copy(
+        content = book.content.copy(positionInChapter = 12_000L),
+      )
+    val vm =
+      viewModel(
+        book = bookWithPosition,
+        lyricsRepository =
+          object : LyricsRepository {
+            override suspend fun lyrics(chapterId: ChapterId): Lyrics? = syncedLyrics
+          },
+      )
+
+    backgroundScope
+      .launchStartedMolecule { vm.viewState() }
+      .test {
+        var state = awaitItem()
+        while (state == null || state.lyrics == null) {
+          state = awaitItem()
+        }
+        val lyricsState = assertIs<BookPlayViewState.LyricsViewState.Synced>(state.lyrics)
+        assertEquals(1, lyricsState.activeLineIndex)
+        assertEquals(false, state.showLyrics)
+
+        vm.toggleLyrics()
+        val shown = awaitItem()
+        assertEquals(true, shown?.showLyrics)
+        cancelAndIgnoreRemainingEvents()
+      }
+  }
+
+  @Test
+  fun onLyricLineClickSeeksToTimestamp() = scope.runTest {
+    val playerMock = mockk<PlayerController>(relaxUnitFun = true)
+    val vm = viewModel(player = playerMock)
+
+    vm.onLyricLineClick(15_500L)
+    runCurrent()
+
+    verify { playerMock.setPosition(15_500L, book.currentChapter.id) }
+  }
 
   @Test
   fun sleepTimerValueChanging() = scope.runTest {
@@ -1122,6 +1179,10 @@ class BookPlayViewModelTest {
     navigator: Navigator = mockk(),
     unavailableBooks: Set<BookId> = emptySet(),
     playerTimes: MemoryDataStore<PlayerTimes> = MemoryDataStore(PlayerTimes()),
+    lyricsRepository: LyricsRepository =
+      object : LyricsRepository {
+        override suspend fun lyrics(chapterId: ChapterId): Lyrics? = null
+      },
   ): BookPlayViewModel {
     return BookPlayViewModel(
       bookRepository =
@@ -1151,6 +1212,7 @@ class BookPlayViewModelTest {
       seekTimeStore = SeekTimeStore(MemoryDataStore(20.seconds)),
       bookId = book.id,
       audioSeriesRefresh = mockk(relaxUnitFun = true),
+      lyricsRepository = lyricsRepository,
       dispatcherProvider =
         DispatcherProvider(
           main = scope.coroutineContext,

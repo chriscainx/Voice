@@ -311,6 +311,39 @@ class BookPlayViewTest {
     assertTrue(left.top >= read.bottom, "read $read, left $left")
   }
 
+  @Test
+  fun lyricsPanelDisplaysSyncedLinesAndSeeksOnTap() {
+    var toggled = false
+    var tappedTimeMs: Long? = null
+    val stateWithLyrics =
+      viewState.copy(
+        playing = false,
+        lyrics =
+          BookPlayViewState.LyricsViewState.Synced(
+            lines =
+              listOf(
+                BookPlayViewState.LyricsViewState.Synced.Line(1_000L, "Opening line"),
+                BookPlayViewState.LyricsViewState.Synced.Line(8_500L, "Target synced line"),
+              ),
+            activeLineIndex = 0,
+          ),
+        showLyrics = true,
+      )
+    setPlayer(
+      window = { DpSize(412.dp, 915.dp) },
+      fontScale = { 1F },
+      state = { stateWithLyrics },
+      onToggleLyrics = { toggled = true },
+      onLyricLineClick = { tappedTimeMs = it },
+    )
+
+    compose.onNodeWithTag("lyrics").assertIsDisplayed().performClick()
+    assertTrue(toggled)
+    compose.onNodeWithTag("lyrics_panel").assertIsDisplayed()
+    compose.onNodeWithText("Target synced line").assertIsDisplayed().performClick()
+    assertEquals(8_500L, tappedTimeMs)
+  }
+
   private fun setPhonePlayer(state: BookPlayViewState) {
     setPlayer(window = { DpSize(412.dp, 915.dp) }, fontScale = { 1F }, state = { state })
   }
@@ -320,6 +353,8 @@ class BookPlayViewTest {
     fontScale: () -> Float,
     state: () -> BookPlayViewState,
     onUpNextClick: (BookId) -> Unit = {},
+    onToggleLyrics: () -> Unit = {},
+    onLyricLineClick: (Long) -> Unit = {},
   ) {
     compose.setContent {
       CompositionLocalProvider(
@@ -327,7 +362,7 @@ class BookPlayViewTest {
       ) {
         VoiceTheme {
           Box(Modifier.requiredSize(window()).testTag(WINDOW)) {
-            Player(state(), onUpNextClick)
+            Player(state(), onUpNextClick, onToggleLyrics, onLyricLineClick)
           }
         }
       }
@@ -335,7 +370,12 @@ class BookPlayViewTest {
   }
 
   @Composable
-  private fun Player(state: BookPlayViewState, onUpNextClick: (BookId) -> Unit) {
+  private fun Player(
+    state: BookPlayViewState,
+    onUpNextClick: (BookId) -> Unit,
+    onToggleLyrics: () -> Unit,
+    onLyricLineClick: (Long) -> Unit,
+  ) {
     var times by remember { mutableStateOf(state.times) }
     BookPlayView(
       viewState = state.copy(times = times),
@@ -360,6 +400,8 @@ class BookPlayViewTest {
       onJumpBackExpire = {},
       onUpNextClick = onUpNextClick,
       onTimesChange = { times = it(times) },
+      onToggleLyrics = onToggleLyrics,
+      onLyricLineClick = onLyricLineClick,
     )
   }
 

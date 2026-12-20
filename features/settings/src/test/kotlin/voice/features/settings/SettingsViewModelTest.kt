@@ -46,6 +46,7 @@ import voice.core.featureflag.MemoryFeatureFlag
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.AutoRewindAmountStore
+import voice.core.playback.BluetoothLyricsStore
 import voice.core.playback.LockScreenSliderStore
 import voice.core.playback.SeekTimeStore
 import voice.core.sleeptimer.SleepTimerPreference
@@ -73,6 +74,7 @@ class SettingsViewModelTest {
   private val autoRewindAmountStore = MemoryDataStore(10.seconds)
   private val seekTimeStore = MemoryDataStore(30.seconds)
   private val lockScreenSliderStore = MemoryDataStore(true)
+  private val bluetoothLyricsStore = MemoryDataStore(false)
   private val gridModeStore = MemoryDataStore(GridMode.GRID)
   private val sleepTimerPreferenceStore = MemoryDataStore(SleepTimerPreference.Default)
   private val analyticsConsentStore = MemoryDataStore(false)
@@ -118,6 +120,7 @@ class SettingsViewModelTest {
       autoRewindAmountStore = AutoRewindAmountStore(autoRewindAmountStore),
       seekTimeStore = SeekTimeStore(seekTimeStore),
       lockScreenSliderStore = LockScreenSliderStore(lockScreenSliderStore),
+      bluetoothLyricsStore = BluetoothLyricsStore(bluetoothLyricsStore),
       navigator = navigator,
       appInfoProvider = appInfoProvider,
       gridModeStore = GridModeStore(gridModeStore),
@@ -470,6 +473,25 @@ class SettingsViewModelTest {
     viewModel.autoRewindAmountChanged(25.seconds)
     runCurrent()
     assertEquals(expected = 20.seconds, actual = autoRewindAmountStore.data.first())
+  }
+
+  @Test
+  fun `bluetooth lyrics can be turned on and off again`() = scope.runTest {
+    backgroundScope
+      .launchMolecule(RecompositionMode.Immediate) {
+        viewModel.viewState()
+      }
+      .filterNotNull()
+      .test {
+        assertFalse(awaitItem().bluetoothLyrics)
+
+        viewModel.toggleBluetoothLyrics()
+        assertTrue(awaitItem().bluetoothLyrics)
+        assertTrue(bluetoothLyricsStore.data.first())
+
+        viewModel.toggleBluetoothLyrics()
+        assertFalse(awaitItem().bluetoothLyrics)
+      }
   }
 
   @Test

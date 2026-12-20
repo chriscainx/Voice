@@ -6,7 +6,6 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import voice.app.BuildConfig
@@ -35,26 +34,26 @@ class StartDestinationProvider(
   private val json: Json,
 ) {
 
-  operator fun invoke(intent: Intent): List<Destination.Compose> {
+  suspend operator fun invoke(intent: Intent): List<Destination.Compose> {
     debugBackStack(intent)?.let {
       return it
     }
 
-    val showOnboarding = runBlocking { showOnboarding() }
+    val showOnboarding = showOnboarding()
     if (showOnboarding) {
       return listOf(Destination.OnboardingWelcome)
     }
 
     val goToBook = intent.getBooleanExtra(MainActivity.Companion.NI_GO_TO_BOOK, false)
     if (goToBook) {
-      val bookId = runBlocking { currentBookStore.data.first() }
+      val bookId = currentBookStore.data.first()
       if (bookId != null) {
         return listOf(Destination.BookOverview, Destination.Playback(bookId))
       }
     }
 
     if (intent.action == "playCurrent") {
-      val bookId = runBlocking { currentBookStore.data.first() }
+      val bookId = currentBookStore.data.first()
       if (bookId != null) {
         play(bookId)
         return listOf(Destination.BookOverview, Destination.Playback(bookId))

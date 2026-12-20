@@ -188,6 +188,8 @@ private fun LazyListScope.sections(
       onAutoRewindStep = listener::autoRewindAmountStepped,
       lockScreenSlider = viewState.lockScreenSlider,
       onLockScreenSliderToggle = listener::toggleLockScreenSlider,
+      bluetoothLyrics = viewState.bluetoothLyrics,
+      onBluetoothLyricsToggle = listener::toggleBluetoothLyrics,
     )
   }
   section("sleepTimer") { modifier ->
