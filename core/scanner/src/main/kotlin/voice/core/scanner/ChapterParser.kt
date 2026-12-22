@@ -66,7 +66,7 @@ internal class ChapterParser(
                     scanVersion = SCAN_VERSION,
                   )
                 } ?: return@withPermit null
-              if (sortByTrack && id !in analyzedMetadata) {
+              if (sortByTrack && !analyzedMetadata.containsKey(id)) {
                 mediaAnalyzer.analyze(file)?.let { analyzedMetadata[id] = it }
               }
               index to chapter
