@@ -46,7 +46,7 @@ android {
 
   defaultConfig {
     applicationId = "de.ph1b.audiobook"
-    versionName = providers.gradleProperty("voice.versionName").orNull ?: "26.12.5-lyrics.1"
+    versionName = providers.gradleProperty("voice.versionName").orNull ?: "26.12.5-lyrics.2"
     // format: F-Droid replaces the next line with sed, keep it on one line.
     versionCode =
       providers.gradleProperty("voice.versionCode").orNull?.toInt() ?: localVersionCode.get()

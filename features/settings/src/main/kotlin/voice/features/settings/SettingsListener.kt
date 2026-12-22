@@ -18,6 +18,8 @@ interface SettingsListener {
 
   fun setUseGrid(useGrid: Boolean)
 
+  fun toggleSortChaptersByTrack()
+
   fun seekAmountChanged(amount: Duration)
 
   fun seekAmountStepped(step: Duration)
@@ -70,6 +72,8 @@ interface SettingsListener {
         override fun toggleCoverColors() {}
 
         override fun setUseGrid(useGrid: Boolean) {}
+
+        override fun toggleSortChaptersByTrack() {}
 
         override fun seekAmountChanged(amount: Duration) {}
 

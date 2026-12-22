@@ -14,6 +14,8 @@ internal data class Metadata(
   val narrator: String?,
   val series: String?,
   val part: String?,
+  val discNumber: Int? = null,
+  val trackNumber: Int? = null,
 ) {
 
   internal class Builder(val fileName: String) {
@@ -23,6 +25,8 @@ internal data class Metadata(
     val chapters = mutableListOf<MarkData>()
     var genre: String? = null
     var narrator: String? = null
+    var discNumber: Int? = null
+    var trackNumber: Int? = null
     val vorbisChapterNames = mutableMapOf<Int, String>()
     val vorbisChapterStarts = mutableMapOf<Int, Long>()
     private val tags = mutableMapOf<String, String>()
@@ -62,6 +66,8 @@ internal data class Metadata(
         narrator = narrator,
         series = series?.firstOfSeveral(),
         part = part?.firstOfSeveral(),
+        discNumber = discNumber,
+        trackNumber = trackNumber,
       )
     }
 

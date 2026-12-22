@@ -49,6 +49,8 @@ import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.BluetoothLyricsStore
 import voice.core.playback.LockScreenSliderStore
 import voice.core.playback.SeekTimeStore
+import voice.core.scanner.MediaScanTrigger
+import voice.core.scanner.SortChaptersByTrackStore
 import voice.core.sleeptimer.SleepTimerPreference
 import voice.core.sleeptimer.SleepTimerPreferenceStore
 import voice.core.ui.CoverColorsStore
@@ -75,6 +77,8 @@ class SettingsViewModelTest {
   private val seekTimeStore = MemoryDataStore(30.seconds)
   private val lockScreenSliderStore = MemoryDataStore(true)
   private val bluetoothLyricsStore = MemoryDataStore(false)
+  private val sortChaptersByTrackStore = MemoryDataStore(false)
+  private val mediaScanTrigger = mockk<MediaScanTrigger>(relaxUnitFun = true)
   private val gridModeStore = MemoryDataStore(GridMode.GRID)
   private val sleepTimerPreferenceStore = MemoryDataStore(SleepTimerPreference.Default)
   private val analyticsConsentStore = MemoryDataStore(false)
@@ -137,6 +141,8 @@ class SettingsViewModelTest {
         DispatcherProvider(scope.coroutineContext, scope.coroutineContext, scope.coroutineContext),
       serverAccount = serverAccount,
       analytics = analytics,
+      sortChaptersByTrackStore = SortChaptersByTrackStore(sortChaptersByTrackStore),
+      mediaScanTrigger = mediaScanTrigger,
     )
 
   @Test
@@ -491,6 +497,27 @@ class SettingsViewModelTest {
 
         viewModel.toggleBluetoothLyrics()
         assertFalse(awaitItem().bluetoothLyrics)
+      }
+  }
+
+  @Test
+  fun `sort chapters by track toggles and triggers a rescan`() = scope.runTest {
+    backgroundScope
+      .launchMolecule(RecompositionMode.Immediate) {
+        viewModel.viewState()
+      }
+      .filterNotNull()
+      .test {
+        assertFalse(awaitItem().sortChaptersByTrack)
+
+        viewModel.toggleSortChaptersByTrack()
+        assertTrue(awaitItem().sortChaptersByTrack)
+        assertTrue(sortChaptersByTrackStore.data.first())
+        verify(exactly = 1) { mediaScanTrigger.scan(restartIfScanning = true) }
+
+        viewModel.toggleSortChaptersByTrack()
+        assertFalse(awaitItem().sortChaptersByTrack)
+        verify(exactly = 2) { mediaScanTrigger.scan(restartIfScanning = true) }
       }
   }
 

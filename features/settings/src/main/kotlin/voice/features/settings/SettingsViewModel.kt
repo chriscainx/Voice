@@ -33,6 +33,8 @@ import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.BluetoothLyricsStore
 import voice.core.playback.LockScreenSliderStore
 import voice.core.playback.SeekTimeStore
+import voice.core.scanner.MediaScanTrigger
+import voice.core.scanner.SortChaptersByTrackStore
 import voice.core.sleeptimer.SleepTimerPreferenceStore
 import voice.core.ui.CoverColorsStore
 import voice.core.ui.DynamicColorAvailability
@@ -73,6 +75,8 @@ class SettingsViewModel(
   private val dispatcherProvider: DispatcherProvider,
   private val serverAccount: ServerAccount,
   private val analytics: Analytics,
+  private val sortChaptersByTrackStore: SortChaptersByTrackStore,
+  private val mediaScanTrigger: MediaScanTrigger,
 ) : SettingsListener {
 
   private val mainScope = MainScope(dispatcherProvider)
@@ -148,6 +152,11 @@ class SettingsViewModel(
     }
       .collectAsState(initial = null)
       .value
+    val sortChaptersByTrack = remember {
+      sortChaptersByTrackStore.data
+    }
+      .collectAsState(initial = null)
+      .value
     val dynamicColorAvailable = remember {
       dynamicColorAvailability.isSupported()
     }
@@ -167,7 +176,8 @@ class SettingsViewModel(
         foldersWithoutAccess == null ||
         showDeveloperMenu == null ||
         supporterStatus == null ||
-        audiobookshelfServer == null
+        audiobookshelfServer == null ||
+        sortChaptersByTrack == null
     ) {
       return null
     }
@@ -205,6 +215,7 @@ class SettingsViewModel(
       folderNames = folderNames,
       foldersWithoutAccess = foldersWithoutAccess,
       audiobookshelfServer = audiobookshelfServer.name,
+      sortChaptersByTrack = sortChaptersByTrack,
     )
   }
 
@@ -265,6 +276,13 @@ class SettingsViewModel(
       gridModeStore.updateData {
         if (useGrid) GridMode.GRID else GridMode.LIST
       }
+    }
+  }
+
+  override fun toggleSortChaptersByTrack() {
+    mainScope.launch {
+      sortChaptersByTrackStore.updateData { !it }
+      mediaScanTrigger.scan(restartIfScanning = true)
     }
   }
 

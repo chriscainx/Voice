@@ -388,6 +388,26 @@ internal class TagReaderTest {
     value: String,
   ) = MdtaMetadataEntry(key, value.toByteArray(), MdtaMetadataEntry.TYPE_INDICATOR_STRING)
 
+  @Test
+  fun `id3 track and disc numbers`() {
+    val builder = Metadata.Builder(fileName = "file")
+    builder.read(text("TRCK", "03/12"))
+    builder.read(text("TPOS", "2/3"))
+    val metadata = builder.build(1.minutes)
+    assertEquals(expected = 3, actual = metadata.trackNumber)
+    assertEquals(expected = 2, actual = metadata.discNumber)
+  }
+
+  @Test
+  fun `vorbis track and disc numbers`() {
+    val builder = Metadata.Builder(fileName = "file")
+    builder.read(VorbisComment("TRACKNUMBER", "7/20"))
+    builder.read(VorbisComment("DISCNUMBER", "1"))
+    val metadata = builder.build(1.minutes)
+    assertEquals(expected = 7, actual = metadata.trackNumber)
+    assertEquals(expected = 1, actual = metadata.discNumber)
+  }
+
   private fun seriesAndPart(vararg entries: Entry): Pair<String?, String?> {
     val builder = Metadata.Builder(fileName = "file")
     entries.forEach { builder.read(it) }

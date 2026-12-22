@@ -19,6 +19,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
@@ -1323,6 +1324,12 @@ class MediaScannerTest {
           ChapterParser(
             chapterRepo = chapterRepo,
             mediaAnalyzer = mediaAnalyzer,
+            sortChaptersByTrackStore =
+              SortChaptersByTrackStore(
+                mockk {
+                  io.mockk.every { data } returns flowOf(false)
+                },
+              ),
           ),
         bookParser =
           BookParser(
@@ -1354,6 +1361,12 @@ class MediaScannerTest {
           ChapterParser(
             chapterRepo = ChapterRepoImpl(db.chapterDao()),
             mediaAnalyzer = mediaAnalyzer,
+            sortChaptersByTrackStore =
+              SortChaptersByTrackStore(
+                mockk {
+                  io.mockk.every { data } returns flowOf(false)
+                },
+              ),
           ),
         bookParser =
           BookParser(

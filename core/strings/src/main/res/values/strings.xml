@@ -1227,4 +1227,8 @@
     <string name="settings.playback.bluetooth_lyrics.title">Bluetooth car lyrics</string>
     <!-- Settings toggle summary explaining Bluetooth car lyrics via AVRCP metadata. -->
     <string name="settings.playback.bluetooth_lyrics.summary">Send synced lyrics to your car or Bluetooth display via AVRCP metadata when connected.</string>
+    <!-- Settings toggle title for sorting book chapters by embedded track/disc metadata tags. -->
+    <string name="settings.library.sort_chapters_by_track.title">Sort chapters by track number</string>
+    <!-- Settings toggle summary explaining chapter sorting by ID3/Vorbis track and disc tags. -->
+    <string name="settings.library.sort_chapters_by_track.summary">Order chapters using ID3 or Vorbis track and disc tags, falling back to file names.</string>
 </resources>

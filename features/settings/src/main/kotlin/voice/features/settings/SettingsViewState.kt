@@ -29,6 +29,7 @@ data class SettingsViewState(
   val folderNames: List<String>,
   val foldersWithoutAccess: Boolean,
   val audiobookshelfServer: String?,
+  val sortChaptersByTrack: Boolean,
 ) {
 
   companion object {
@@ -54,6 +55,7 @@ data class SettingsViewState(
         folderNames = listOf("Audiobooks", "Sci-Fi", "Non-Fiction"),
         foldersWithoutAccess = false,
         audiobookshelfServer = "audiobooks.example.com",
+        sortChaptersByTrack = false,
       )
     }
   }

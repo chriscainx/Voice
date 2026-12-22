@@ -42,6 +42,8 @@ private fun Metadata.Builder.readVorbis(entry: VorbisComment) {
     key == "ARTIST" -> artist = value
     key == "ALBUM" -> album = value
     key == "TITLE" -> title = value
+    key.equals("TRACKNUMBER", ignoreCase = true) -> trackNumber = parseTrackOrDiscNumber(value)
+    key.equals("DISCNUMBER", ignoreCase = true) -> discNumber = parseTrackOrDiscNumber(value)
     key.startsWith("CHAPTER") -> {
       val withoutPrefix = key.removePrefix("CHAPTER")
       val isName = withoutPrefix.endsWith("NAME")
@@ -98,7 +100,8 @@ private fun Metadata.Builder.readText(entry: TextInformationFrame) {
     "MVIN",
     "TIT1" -> tag(entry.id, value)
     "TVSHOW" -> tag("SHOW", value)
-    "TRCK",
+    "TRCK" -> trackNumber = parseTrackOrDiscNumber(value)
+    "TPOS" -> discNumber = parseTrackOrDiscNumber(value)
     "TYER",
     "TSSE" -> {}
     else -> Logger.v("Unknown frame ID: ${entry.id}")
@@ -147,3 +150,6 @@ private val windows1251 = Charset.forName("windows-1251")
 
 private val word =
   Regex("[A-Za-z\u00A1\u00A2\u00A5\u00A8\u00AA\u00AF\u00B2-\u00B4\u00B8\u00BA\u00BF\u00C0-\u00FF]+")
+
+private fun parseTrackOrDiscNumber(raw: String): Int? =
+  raw.trim().substringBefore('/').trim().toIntOrNull()?.takeIf { it >= 0 }

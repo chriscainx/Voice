@@ -655,4 +655,6 @@
     <string name="playback.lyrics.jump_to_current">回到当前位置</string>
     <string name="settings.playback.bluetooth_lyrics.title">车载蓝牙歌词</string>
     <string name="settings.playback.bluetooth_lyrics.summary">连接蓝牙设备时，通过蓝牙媒体元数据（AVRCP）向车机等设备推送实时同步歌词。</string>
+    <string name="settings.library.sort_chapters_by_track.title">按音轨编号排序章节</string>
+    <string name="settings.library.sort_chapters_by_track.summary">优先按 ID3 / Vorbis 标签中的盘号和音轨号排序，缺失时回退为文件名自然排序。</string>
 </resources>

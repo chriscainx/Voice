@@ -13,5 +13,6 @@ dependencies {
   implementation(projects.core.analytics.api)
   implementation(projects.core.initializer)
   implementation(projects.core.documentfile)
+  implementation(projects.core.scanner)
   implementation(projects.core.audiobookshelf.api)
 }

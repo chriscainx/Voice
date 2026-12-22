@@ -1,0 +1,104 @@
+name: Build Fork APK
+
+on:
+  push:
+    branches: [ feat/embedded-lyrics ]
+    tags: [ '*-lyrics.*' ]
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Version name (e.g. 26.12.5-lyrics.2; leave empty to auto-derive)'
+        required: false
+        type: string
+      version_code:
+        description: 'Version code (optional; leave empty to use Gradle default)'
+        required: false
+        type: string
+      create_release:
+        description: 'Also publish a GitHub Release with the APK'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fork-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/build_setup
+
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          if [[ -n "${{ inputs.version_name }}" ]]; then
+            vname="${{ inputs.version_name }}"
+          elif [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            vname="${GITHUB_REF_NAME}"
+          else
+            base=$(sed -n 's/.*voice\.versionName.*?: "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n1)
+            vname="${base:-26.12.5-lyrics.2}-${GITHUB_SHA::7}"
+          fi
+          echo "name=$vname" >> "$GITHUB_OUTPUT"
+          echo "code=${{ inputs.version_code }}" >> "$GITHUB_OUTPUT"
+
+      - name: Build FOSS APK
+        id: build
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          mkdir -p dist
+          ARGS=("-Pvoice.versionName=${{ steps.ver.outputs.name }}")
+          if [[ -n "${{ steps.ver.outputs.code }}" ]]; then
+            ARGS+=("-Pvoice.versionCode=${{ steps.ver.outputs.code }}")
+          fi
+
+          if [[ -n "$KEYSTORE_B64" ]]; then
+            echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+            ./gradlew :app:assembleFossRelease "${ARGS[@]}" \
+              -Pandroid.injected.signing.store.file="$RUNNER_TEMP/release.jks" \
+              -Pandroid.injected.signing.store.password="$STORE_PASS" \
+              -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="$KEY_PASS"
+            apk="dist/voice-${{ steps.ver.outputs.name }}-foss-release.apk"
+            cp app/build/outputs/apk/foss/release/app-foss-release.apk "$apk"
+          else
+            ./gradlew :app:assembleFossDebug "${ARGS[@]}"
+            apk="dist/voice-${{ steps.ver.outputs.name }}-foss-debug.apk"
+            cp app/build/outputs/apk/foss/debug/app-foss-debug.apk "$apk"
+          fi
+          echo "apk=$apk" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: voice-${{ steps.ver.outputs.name }}
+          path: ${{ steps.build.outputs.apk }}
+
+      - name: Publish GitHub Release
+        if: github.ref_type == 'tag' || inputs.create_release == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${{ steps.ver.outputs.name }}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "${{ steps.build.outputs.apk }}" --clobber
+          else
+            gh release create "$tag" "${{ steps.build.outputs.apk }}" \
+              --title "Voice $tag" \
+              --generate-notes \
+              --target "$GITHUB_SHA"
+          fi

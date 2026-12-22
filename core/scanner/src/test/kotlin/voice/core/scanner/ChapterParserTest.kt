@@ -12,6 +12,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
@@ -106,6 +107,34 @@ class ChapterParserTest {
     assertEquals(expected = "Chapter 1", actual = result.firstChapterMetadata?.fileName)
   }
 
+  @Test
+  fun `sorts chapters by disc and track number when enabled`() = runTest {
+    val audiobook = testFolder.newFolder("audiobook")
+    testFolder.newFile("audiobook/alpha.mp3")
+    testFolder.newFile("audiobook/beta.mp3")
+    testFolder.newFile("audiobook/gamma.mp3")
+    testFolder.newFile("audiobook/delta.mp3")
+
+    val tracks =
+      mapOf(
+        "alpha" to (2 to 1),
+        "beta" to (1 to 2),
+        "gamma" to (1 to 1),
+      )
+
+    val result =
+      chapterParser(
+        sortByTrack = true,
+        discAndTrack = { name -> tracks[name] },
+      ).parse(FileBasedDocumentFile(audiobook))
+
+    assertEquals(
+      expected = listOf("gamma", "beta", "alpha", "delta"),
+      actual = result.chapters.map { it.name },
+    )
+    assertEquals(expected = "gamma", actual = result.firstChapterMetadata?.fileName)
+  }
+
   private fun cloudFolder(vararg files: CachedDocumentFile): CachedDocumentFile = mockk {
     every { name } returns "Book"
     every { isDirectory } returns true
@@ -125,7 +154,11 @@ class ChapterParserTest {
     every { lastModified } returns 0
   }
 
-  private fun chapterParser(analysisTime: (String) -> Duration = { Duration.ZERO }) =
+  private fun chapterParser(
+    analysisTime: (String) -> Duration = { Duration.ZERO },
+    sortByTrack: Boolean = false,
+    discAndTrack: (String) -> Pair<Int?, Int?>? = { null },
+  ) =
     ChapterParser(
       chapterRepo =
         ChapterRepoImpl(
@@ -145,10 +178,12 @@ class ChapterParserTest {
           } coAnswers
             {
               val file = firstArg<CachedDocumentFile>()
-              delay(analysisTime(file.nameWithoutExtension()))
+              val name = file.nameWithoutExtension()
+              delay(analysisTime(name))
+              val pair = discAndTrack(name)
               Metadata(
                 duration = 1000,
-                fileName = file.nameWithoutExtension(),
+                fileName = name,
                 artist = null,
                 album = null,
                 chapters = emptyList(),
@@ -157,8 +192,16 @@ class ChapterParserTest {
                 narrator = null,
                 series = null,
                 part = null,
+                discNumber = pair?.first,
+                trackNumber = pair?.second,
               )
             }
         },
+      sortChaptersByTrackStore =
+        SortChaptersByTrackStore(
+          mockk {
+            every { data } returns flowOf(sortByTrack)
+          },
+        ),
     )
 }

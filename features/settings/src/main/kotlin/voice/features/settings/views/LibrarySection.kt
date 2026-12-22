@@ -73,9 +73,11 @@ internal fun LibrarySection(
   foldersWithoutAccess: Boolean,
   audiobookshelfServer: String?,
   useGrid: Boolean,
+  sortChaptersByTrack: Boolean,
   onFoldersClick: () -> Unit,
   onAudiobookshelfClick: () -> Unit,
   onUseGridChange: (Boolean) -> Unit,
+  onSortChaptersByTrackToggle: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val colors = MaterialTheme.colorScheme
@@ -111,6 +113,22 @@ internal fun LibrarySection(
       summary = { FolderNames(folderNames) },
     )
     AudiobookshelfRow(audiobookshelfServer, onAudiobookshelfClick)
+    IslandSwitchRow(
+      title = stringResource(StringsR.string.settings_library_sort_chapters_by_track_title),
+      checked = sortChaptersByTrack,
+      onCheckedChange = { onSortChaptersByTrackToggle() },
+      leading = {
+        ShapedIcon(
+          icon = UiR.drawable.ic_sort,
+          shape = MaterialShapes.Cookie6Sided,
+          containerColor = MaterialTheme.colorScheme.tertiary,
+          contentColor = MaterialTheme.colorScheme.onTertiary,
+        )
+      },
+      summary = {
+        Text(stringResource(StringsR.string.settings_library_sort_chapters_by_track_summary))
+      },
+    )
     Spacer(Modifier.height(12.dp))
     Row(
       modifier = Modifier.selectableGroup().padding(horizontal = 16.dp),
@@ -395,9 +413,11 @@ private fun LibrarySectionFoldersWithoutAccessPreview() {
       foldersWithoutAccess = true,
       audiobookshelfServer = null,
       useGrid = false,
+      sortChaptersByTrack = false,
       onFoldersClick = {},
       onAudiobookshelfClick = {},
       onUseGridChange = {},
+      onSortChaptersByTrackToggle = {},
     )
   }
 }

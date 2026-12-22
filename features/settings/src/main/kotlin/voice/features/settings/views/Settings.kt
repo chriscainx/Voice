@@ -150,9 +150,11 @@ private fun LazyListScope.sections(
       foldersWithoutAccess = viewState.foldersWithoutAccess,
       audiobookshelfServer = viewState.audiobookshelfServer,
       useGrid = viewState.useGrid,
+      sortChaptersByTrack = viewState.sortChaptersByTrack,
       onFoldersClick = listener::openFolderPicker,
       onAudiobookshelfClick = listener::openAudiobookshelf,
       onUseGridChange = listener::setUseGrid,
+      onSortChaptersByTrackToggle = listener::toggleSortChaptersByTrack,
     )
   }
   section("support") { modifier ->
